@@ -1,7 +1,6 @@
-import XCTest
+﻿import XCTest
 @testable import TEST
 
-@MainActor
 final class AppStoreTests: XCTestCase {
     private let suiteName = "com.testlab.test.tests"
     private var defaults: UserDefaults!
@@ -18,6 +17,7 @@ final class AppStoreTests: XCTestCase {
 
     // MARK: Catalog
 
+    @MainActor
     func testCatalogIsComplete() {
         XCTAssertEqual(Catalog.products.count, 6)
         XCTAssertEqual(Set(Catalog.products.map(\.id)).count, 6)
@@ -31,12 +31,14 @@ final class AppStoreTests: XCTestCase {
         }
     }
 
+    @MainActor
     func testProductLookupHandlesUnknownIdentifiers() {
         XCTAssertNil(Catalog.product(id: "does-not-exist"))
     }
 
     // MARK: Cart
 
+    @MainActor
     func testAddToCartAccumulatesQuantity() {
         let store = AppStore(defaults: defaults)
         let product = Catalog.products[0]
@@ -49,6 +51,7 @@ final class AppStoreTests: XCTestCase {
         XCTAssertEqual(store.cartTotal, product.price * 2)
     }
 
+    @MainActor
     func testDecrementRemovesLineAtOne() {
         let store = AppStore(defaults: defaults)
         let product = Catalog.products[1]
@@ -60,6 +63,7 @@ final class AppStoreTests: XCTestCase {
         XCTAssertEqual(store.cartTotal, 0)
     }
 
+    @MainActor
     func testRemoveFromCart() {
         let store = AppStore(defaults: defaults)
         let product = Catalog.products[2]
@@ -71,6 +75,7 @@ final class AppStoreTests: XCTestCase {
         XCTAssertTrue(store.isCartEmpty)
     }
 
+    @MainActor
     func testCheckoutClearsCartAndReturnsReceipt() {
         let store = AppStore(defaults: defaults)
         let product = Catalog.products[3]
@@ -87,6 +92,7 @@ final class AppStoreTests: XCTestCase {
         XCTAssertTrue(store.isCartEmpty)
     }
 
+    @MainActor
     func testCheckoutWithEmptyCartReturnsNil() {
         let store = AppStore(defaults: defaults)
         XCTAssertNil(store.checkout())
@@ -94,6 +100,7 @@ final class AppStoreTests: XCTestCase {
 
     // MARK: Favorites
 
+    @MainActor
     func testToggleFavorite() {
         let store = AppStore(defaults: defaults)
         let id = Catalog.products[4].id
@@ -108,6 +115,7 @@ final class AppStoreTests: XCTestCase {
 
     // MARK: Persistence
 
+    @MainActor
     func testFavoritesPersistAcrossInstances() {
         let id = Catalog.products[5].id
         do {
@@ -118,6 +126,7 @@ final class AppStoreTests: XCTestCase {
         XCTAssertTrue(restored.isFavorite(id))
     }
 
+    @MainActor
     func testCartPersistsAcrossInstances() {
         let product = Catalog.products[0]
         do {
@@ -131,6 +140,7 @@ final class AppStoreTests: XCTestCase {
         XCTAssertEqual(restored.cartTotal, product.price * 2)
     }
 
+    @MainActor
     func testSelectedColorIsStoredOnCartLine() {
         let store = AppStore(defaults: defaults)
         let product = Catalog.products[0]
