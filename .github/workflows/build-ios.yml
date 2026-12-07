@@ -9,10 +9,6 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: ios-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   # ---------------------------------------------------------------------------
   # Unit + UI tests on an iOS Simulator (never used as the shipped IPA).

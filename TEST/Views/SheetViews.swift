@@ -264,6 +264,7 @@ struct FavoritesSheet: View {
                 FavoriteButton(isFavorite: true, size: 28) {
                     store.toggleFavorite(product.id)
                 }
+                .accessibilityIdentifier("favorite-sheet-\(product.id)")
                 .padding(7)
             }
 

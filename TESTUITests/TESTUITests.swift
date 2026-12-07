@@ -52,18 +52,15 @@ final class TESTUITests: XCTestCase {
     func testFavoriteCollection() {
         let app = launch()
 
-        let card = app.buttons["product-phantom"].firstMatch
-        XCTAssertTrue(card.waitForExistence(timeout: 10))
-        card.tap()
-
-        let close = app.buttons["detail.close"]
-        XCTAssertTrue(close.waitForExistence(timeout: 8))
-        close.tap()
+        let heart = app.buttons["favorite-obsidian-x1"].firstMatch
+        XCTAssertTrue(heart.waitForExistence(timeout: 10))
+        heart.tap()
 
         let favorites = app.buttons["header.favorites"]
         XCTAssertTrue(favorites.waitForExistence(timeout: 8))
         favorites.tap()
 
         XCTAssertTrue(app.staticTexts["Favorites"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["OBSIDIAN X1"].waitForExistence(timeout: 8))
     }
 }

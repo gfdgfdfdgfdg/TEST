@@ -111,6 +111,7 @@ struct ProductCard: View {
             FavoriteButton(isFavorite: store.isFavorite(product.id)) {
                 store.toggleFavorite(product.id)
             }
+            .accessibilityIdentifier("favorite-\(product.id)")
             .padding(9)
         }
     }
