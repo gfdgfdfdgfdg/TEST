@@ -7,6 +7,18 @@ obsidian / titanium / emerald.
 **Результат сборки:** `TEST-unsigned.ipa` (arm64, iPhoneOS SDK, Release), который
 подписывается и устанавливается через Sideloadly бесплатным Apple ID.
 
+## Статус — собрано и проверено
+
+| Что | Результат |
+|---|---|
+| Сборка `Build iOS` | ✅ зелёная, run 47913689795 |
+| Тесты | ✅ 11 юнит + 3 UI, 0 падений |
+| IPA | `TEST-unsigned.ipa`, Mach-O 64-bit **arm64**, bundle `com.testlab.test` 1.0.0 (1), MinimumOS 17.0 |
+| SHA-256 | `1f501f382b56da43090cc50e2de46a7472f4c1cd923948b3bdbb9a6dd88bc4b0` |
+| Релиз | https://github.com/gfdgfdfdgfdg/TEST/releases/tag/v1.0.0 |
+
+Подробный «как это работает и как продлевать» — [RUNBOOK.md](RUNBOOK.md).
+
 ---
 
 ## Что внутри
@@ -38,6 +50,10 @@ TEST/
 ├── scripts/                     # рендер ассетов и упаковка IPA
 └── .github/workflows/build-ios.yml
 ```
+
+Дополнительно: [BUILD.md](BUILD.md) — почему именно GitHub Actions и что с
+сертификатами; [RUNBOOK.md](RUNBOOK.md) — воспроизведение сборки, разбор
+ошибок первого прогона и процедура продления подписи.
 
 ## Сборка
 
