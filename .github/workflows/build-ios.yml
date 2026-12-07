@@ -1,0 +1,144 @@
+name: Build iOS
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Unit + UI tests on an iOS Simulator (never used as the shipped IPA).
+  # ---------------------------------------------------------------------------
+  test:
+    name: Tests (simulator)
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          xcrun simctl list runtimes | head -20
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate project
+        run: xcodegen generate
+
+      - name: Pick an available iPhone simulator
+        id: sim
+        run: |
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)["devices"]
+          names = [d["name"] for runtime in data for d in data[runtime] if "iPhone" in d["name"]]
+          print(names[0] if names else "")
+          ')
+          echo "Using simulator: $DEVICE"
+          echo "device=$DEVICE" >> "$GITHUB_OUTPUT"
+
+      - name: Run unit + UI tests
+        run: |
+          xcodebuild test \
+            -project TEST.xcodeproj \
+            -scheme TEST \
+            -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.device }},OS=latest" \
+            -derivedDataPath build-tests \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO
+
+  # ---------------------------------------------------------------------------
+  # Real device build (arm64, iphoneos SDK) packaged as an unsigned IPA.
+  # ---------------------------------------------------------------------------
+  build-ipa:
+    name: Unsigned IPA
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          xcode-select -p
+          echo "iphoneos SDK: $(xcrun --sdk iphoneos --show-sdk-version)"
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate project
+        run: xcodegen generate
+
+      - name: Build for device (unsigned)
+        run: |
+          xcodebuild \
+            -project TEST.xcodeproj \
+            -scheme TEST \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            build
+
+      - name: Package TEST-unsigned.ipa
+        run: bash scripts/package-ipa.sh
+
+      - name: Verify bundle contents
+        run: |
+          set -euo pipefail
+          APP="build/Build/Products/Release-iphoneos/TEST.app"
+          echo "### Info.plist" >> "$GITHUB_STEP_SUMMARY"
+          plutil -p "$APP/Info.plist" | head -30
+          echo "### Architectures" >> "$GITHUB_STEP_SUMMARY"
+          lipo -info "$APP/TEST" | tee -a "$GITHUB_STEP_SUMMARY"
+          file "$APP/TEST" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "### Bundle" >> "$GITHUB_STEP_SUMMARY"
+          du -sh "$APP" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "### IPA archive" >> "$GITHUB_STEP_SUMMARY"
+          unzip -l build/ipa/TEST-unsigned.ipa | head -15 | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "### SHA-256" >> "$GITHUB_STEP_SUMMARY"
+          shasum -a 256 build/ipa/TEST-unsigned.ipa | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TEST-unsigned-ipa
+          path: |
+            build/ipa/TEST-unsigned.ipa
+            build/ipa/TEST-unsigned.ipa.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+  # ---------------------------------------------------------------------------
+  # Optional GitHub Release when a v* tag is pushed.
+  # ---------------------------------------------------------------------------
+  release:
+    name: Release
+    needs: build-ipa
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: TEST-unsigned-ipa
+          path: dist
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/TEST-unsigned.ipa
+            dist/TEST-unsigned.ipa.sha256
+          generate_release_notes: true
